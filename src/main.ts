@@ -93,7 +93,10 @@ function bindToolbar(
   on('preset-female', () => applyPreset(state, 'female'));
   on('preset-child', () => applyPreset(state, 'child'));
   on('randomize', () => randomize(state));
-  on('reset', () => state.reset());
+  on('reset', () => {
+    state.reset();
+    rangeStore.resetAll();
+  });
 
   on('export-obj', () => exportMesh(viewer.mesh, 'obj', 'humanoid'));
   on('export-gltf', () => exportMesh(viewer.mesh, 'glb', 'humanoid'));
