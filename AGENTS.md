@@ -68,6 +68,16 @@ test/
 - **Sliders** are declared once in `state/sliderConfig.ts` (key, range, default, group). The panel, presets, and randomizer all key off this single source of truth.
 - **Exports** run fully client-side via three.js `examples/jsm/exporters`; no backend.
 
+## Git conventions
+
+- Use **Conventional Commits** for all commit messages: `type(scope): description`.
+  - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+  - Scope is optional but recommended (e.g. `feat(builder):`, `fix(viewer):`).
+  - Use imperative mood in the description ("add" not "added").
+  - Lowercase description, no trailing period.
+  - Example: `feat(exporter): add PLY binary format support`
+- Reference issues or breaking changes with footers (`BREAKING CHANGE:` or `Closes #123`).
+
 ## Coding conventions
 
 - Strict TypeScript with `noUnusedLocals` / `noUnusedParameters` — unused vars fail `typecheck`.
