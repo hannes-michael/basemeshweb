@@ -65,6 +65,21 @@ body {
   color: var(--accent);
 }
 
+.github-link {
+  margin-left: auto;
+  color: var(--accent, #4aa);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.github-link:hover {
+  background: var(--bg-toolbar-hover, rgba(255, 255, 255, 0.08));
+}
+
 .toolbar-group {
   display: flex;
   align-items: center;
