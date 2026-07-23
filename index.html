@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Humanoid base mesh generator with Blender-like controls and OBJ export" />
+    <title>basemeshweb — humanoid base mesh generator</title>
+  </head>
+  <body>
+    <div id="app">
+      <header id="toolbar">
+        <div class="brand">basemesh<span class="accent">web</span></div>
+        <div class="toolbar-group">
+          <button id="preset-male" title="Apply male preset">Male</button>
+          <button id="preset-female" title="Apply female preset">Female</button>
+          <button id="preset-child" title="Apply child preset">Child</button>
+        </div>
+        <div class="toolbar-group">
+          <button id="randomize" title="Randomize proportions">Randomize</button>
+          <button id="reset" title="Reset to default">Reset</button>
+        </div>
+        <div class="toolbar-group">
+          <span class="view-label">View:</span>
+          <button data-view="front" title="Numpad 1: Front">Front</button>
+          <button data-view="side" title="Numpad 3: Side">Side</button>
+          <button data-view="top" title="Numpad 7: Top">Top</button>
+          <button data-view="persp" title="Numpad 5: Toggle persp/ortho">Persp</button>
+          <button id="frame" title=". key: Frame selected">Frame</button>
+        </div>
+        <div class="toolbar-group">
+          <button id="export-obj" class="primary">Export OBJ</button>
+          <button id="export-gltf">Export glTF</button>
+          <button id="export-stl">Export STL</button>
+          <button id="export-ply">Export PLY</button>
+        </div>
+        <div class="toolbar-group">
+          <button id="export-config" title="Export slider values and ranges as JSON">Export Config</button>
+          <button id="import-config" title="Import slider values and ranges from JSON">Import Config</button>
+        </div>
+      </header>
+      <main id="viewport">
+        <canvas id="canvas"></canvas>
+        <div id="stats">
+          <div class="stat-row"><span class="stat-label">Height</span><span id="stat-height" class="stat-value">—</span></div>
+          <div class="stat-row"><span class="stat-label">Width</span><span id="stat-width" class="stat-value">—</span></div>
+        </div>
+        <div id="hud">
+          <div class="hud-row">
+            <span class="hud-label">Orbit:</span> MMB
+            <span class="hud-label">Pan:</span> Shift+MMB
+            <span class="hud-label">Zoom:</span> Wheel
+          </div>
+          <div class="hud-row">
+            <span class="hud-label">Numpad:</span> 1 Front · 3 Side · 7 Top · 5 Persp/Ortho · . Frame
+          </div>
+        </div>
+        <div id="loading">Loading base mesh…</div>
+      </main>
+      <div id="toast" class="toast"></div>
+      <aside id="sidebar">
+        <div id="slider-container"></div>
+      </aside>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
