@@ -1,4 +1,4 @@
-import { SLIDER_CONFIG, type SliderConfig, type SliderGroup } from '../state/sliderConfig.js';
+import { SLIDER_CONFIG, GROUP_ORDER, GROUP_LABELS, CATEGORY_DEFS, type SliderConfig } from '../state/sliderConfig.js';
 import type { ProportionState } from '../state/ProportionState.js';
 import { SliderRangeStore } from '../state/SliderRangeStore.js';
 
@@ -17,58 +17,58 @@ export class SliderPanel {
   }
 
   mount(root: HTMLElement): void {
-    const byGroup = new Map<string, { basic: SliderConfig[]; advanced: SliderConfig[] }>();
+    const byGroupCat = new Map<string, SliderConfig[]>();
     for (const s of SLIDER_CONFIG) {
-      let bucket = byGroup.get(s.group);
+      const k = `${s.group}::${s.category}`;
+      let bucket = byGroupCat.get(k);
       if (!bucket) {
-        bucket = { basic: [], advanced: [] };
-        byGroup.set(s.group, bucket);
+        bucket = [];
+        byGroupCat.set(k, bucket);
       }
-      if (s.advanced) bucket.advanced.push(s);
-      else bucket.basic.push(s);
+      bucket.push(s);
     }
+
     root.innerHTML = '';
-    const groupOrder: SliderGroup[] = ['body', 'arm', 'leg', 'head', 'torso'];
-    const groups = groupOrder.filter((g) => byGroup.has(g));
-    for (const group of groups.length ? groups : byGroup.keys()) {
-      const { basic, advanced } = byGroup.get(group)!;
-      const section = document.createElement('div');
-      section.className = 'sidebar-section';
-      section.dataset.group = group;
 
-      const heading = document.createElement('h3');
-      heading.textContent = group.charAt(0).toUpperCase() + group.slice(1);
-      section.appendChild(heading);
+    for (const group of GROUP_ORDER) {
+      const groupCats = CATEGORY_DEFS.filter((c) => c.group === group && byGroupCat.has(`${c.group}::${c.category}`));
+      if (groupCats.length === 0) continue;
 
-      const basicContainer = document.createElement('div');
-      basicContainer.className = 'sliders';
-      basicContainer.dataset.group = group;
-      for (const cfg of basic) basicContainer.appendChild(this.buildSlider(cfg));
-      section.appendChild(basicContainer);
+      const groupDetails = document.createElement('details');
+      groupDetails.className = 'tree-group';
+      groupDetails.dataset.group = group;
+      groupDetails.open = true;
 
-      if (advanced.length > 0) {
-        const toggle = document.createElement('button');
-        toggle.type = 'button';
-        toggle.className = 'advanced-toggle';
-        toggle.textContent = 'Advanced';
-        toggle.setAttribute('aria-expanded', 'false');
-        const advContainer = document.createElement('div');
-        advContainer.className = 'sliders sliders-advanced';
-        advContainer.dataset.group = group;
-        advContainer.hidden = true;
-        for (const cfg of advanced) advContainer.appendChild(this.buildSlider(cfg));
+      const groupSummary = document.createElement('summary');
+      groupSummary.className = 'tree-group-summary';
+      groupSummary.textContent = GROUP_LABELS[group];
+      groupDetails.appendChild(groupSummary);
 
-        toggle.addEventListener('click', () => {
-          const open = !advContainer.hidden;
-          advContainer.hidden = open;
-          toggle.setAttribute('aria-expanded', String(!open));
-          toggle.classList.toggle('open', !open);
-        });
-        section.appendChild(toggle);
-        section.appendChild(advContainer);
+      for (const cat of groupCats) {
+        const sliders = byGroupCat.get(`${cat.group}::${cat.category}`)!;
+
+        const catDetails = document.createElement('details');
+        catDetails.className = 'tree-category';
+        catDetails.dataset.group = group;
+        catDetails.dataset.category = cat.category;
+        catDetails.open = cat.expandedByDefault !== false;
+
+        const catSummary = document.createElement('summary');
+        catSummary.className = 'tree-category-summary';
+        catSummary.textContent = cat.label;
+        catDetails.appendChild(catSummary);
+
+        const container = document.createElement('div');
+        container.className = 'sliders';
+        container.dataset.group = group;
+        container.dataset.category = cat.category;
+        for (const cfg of sliders) container.appendChild(this.buildSlider(cfg));
+        catDetails.appendChild(container);
+
+        groupDetails.appendChild(catDetails);
       }
 
-      root.appendChild(section);
+      root.appendChild(groupDetails);
     }
 
     this.state.subscribe((values) => this.syncFromState(values));

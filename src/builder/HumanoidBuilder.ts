@@ -9,8 +9,13 @@ import { addLeg } from './parts/Leg.js';
 
 const UNIT_HEIGHT = 1.73;
 
-export function buildHumanoidGeometry(v: ProportionValues): THREE.BufferGeometry {
+export interface HumanoidPose {
+  armRotation?: number;
+}
+
+export function buildHumanoidGeometry(v: ProportionValues, pose?: HumanoidPose): THREE.BufferGeometry {
   const g = (key: string, fallback = 1.0): number => (v[key] ?? fallback);
+  const armRotation = pose?.armRotation ?? 0;
   const ankleY = 0.07;
 
   const upperArmLen = 0.30 * v.armLength * g('upperArmLength');
@@ -113,6 +118,7 @@ export function buildHumanoidGeometry(v: ProportionValues): THREE.BufferGeometry
       lowerArmLen,
       elbowR,
       wristR,
+      rotation: armRotation,
     });
     addHand(parts, {
       x: wristX,
@@ -120,6 +126,7 @@ export function buildHumanoidGeometry(v: ProportionValues): THREE.BufferGeometry
       wristR,
       handLen,
       side,
+      rotation: armRotation,
     });
 
     addLeg(parts, {

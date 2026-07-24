@@ -1,9 +1,12 @@
 import './style.css';
+import * as THREE from 'three';
 import { Viewer } from './viewer/Viewer.js';
 import { BlenderControls } from './viewer/BlenderControls.js';
 import { ProportionState } from './state/ProportionState.js';
+import { PoseState } from './state/PoseState.js';
 import { SliderRangeStore } from './state/SliderRangeStore.js';
 import { SliderPanel } from './ui/SliderPanel.js';
+import { PosePanel } from './ui/PosePanel.js';
 import { applyPreset, randomize } from './ui/Presets.js';
 import { exportMesh } from './export/Exporter.js';
 import { exportConfigFile, importConfigFromFile } from './ui/ConfigIO.js';
@@ -36,6 +39,7 @@ function boot(): void {
   const viewer = new Viewer(canvas);
   const controls = new BlenderControls(viewer);
   const rangeStore = new SliderRangeStore();
+  const poseState = new PoseState();
   const state = new ProportionState(undefined, (key) => {
     const r = rangeStore.getEffectiveRange(key);
     return r ?? { min: 0, max: 1 };
@@ -48,6 +52,12 @@ function boot(): void {
     panel.mount(sidebar);
   }
 
+  const poseRoot = document.getElementById('pose-panel');
+  if (poseRoot) {
+    const posePanel = new PosePanel(poseState);
+    posePanel.mount(poseRoot);
+  }
+
   const heightEl = document.getElementById('stat-height');
   const widthEl = document.getElementById('stat-width');
 
@@ -58,28 +68,35 @@ function boot(): void {
     widthEl.textContent = `${(width * 100).toFixed(1)} cm`;
   }
 
-  viewer.setMesh(state.get());
+  function currentPose() {
+    return { armRotation: poseState.getArmRotation() };
+  }
+
+  viewer.setMesh(state.get(), currentPose());
   updateStats();
 
   let pendingFrame: number | null = null;
-  state.subscribe((values) => {
+  const triggerRebuild = (): void => {
     if (pendingFrame !== null) return;
     pendingFrame = requestAnimationFrame(() => {
       pendingFrame = null;
-      viewer.setMesh(values);
+      viewer.setMesh(state.get(), currentPose());
       updateStats();
     });
-  });
+  };
+  state.subscribe(() => triggerRebuild());
+  poseState.subscribe(() => triggerRebuild());
 
   viewer.start();
   controls.orbit.update();
 
-  bindToolbar(state, viewer, controls, rangeStore);
+  bindToolbar(state, poseState, viewer, controls, rangeStore);
   hideLoading();
 }
 
 function bindToolbar(
   state: ProportionState,
+  poseState: PoseState,
   viewer: Viewer,
   controls: BlenderControls,
   rangeStore: SliderRangeStore,
@@ -96,12 +113,25 @@ function bindToolbar(
   on('reset', () => {
     state.reset();
     rangeStore.resetAll();
+    poseState.reset();
   });
 
-  on('export-obj', () => exportMesh(viewer.mesh, 'obj', 'humanoid'));
-  on('export-gltf', () => exportMesh(viewer.mesh, 'glb', 'humanoid'));
-  on('export-stl', () => exportMesh(viewer.mesh, 'stl', 'humanoid'));
-  on('export-ply', () => exportMesh(viewer.mesh, 'ply', 'humanoid'));
+  const exportPoseCheckbox = document.getElementById('export-keep-pose') as HTMLInputElement | null;
+  const buildExportMesh = (): THREE.Mesh => {
+    const keepPose = exportPoseCheckbox?.checked ?? false;
+    const pose = keepPose ? { armRotation: poseState.getArmRotation() } : { armRotation: 0 };
+    const geo = viewer.buildGeometry(state.get(), pose);
+    const mat = (viewer.mesh.material as THREE.Material).clone();
+    const exportMesh = new THREE.Mesh(geo, mat);
+    exportMesh.name = 'humanoid';
+    exportMesh.applyMatrix4(viewer.mesh.matrixWorld);
+    return exportMesh;
+  };
+
+  on('export-obj', () => exportMesh(buildExportMesh(), 'obj', 'humanoid'));
+  on('export-gltf', () => exportMesh(buildExportMesh(), 'glb', 'humanoid'));
+  on('export-stl', () => exportMesh(buildExportMesh(), 'stl', 'humanoid'));
+  on('export-ply', () => exportMesh(buildExportMesh(), 'ply', 'humanoid'));
 
   on('export-config', () => exportConfigFile(state, rangeStore));
   on('import-config', () => {

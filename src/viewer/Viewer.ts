@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GridHelper, AxesHelper, HemisphereLight, DirectionalLight, PCFSoftShadowMap, Color, MeshStandardMaterial, DoubleSide } from 'three';
-import { buildHumanoidGeometry } from '../builder/HumanoidBuilder.js';
+import { buildHumanoidGeometry, type HumanoidPose } from '../builder/HumanoidBuilder.js';
 import type { ProportionValues } from '../state/sliderConfig.js';
 
 export class Viewer {
@@ -105,11 +105,15 @@ export class Viewer {
     this.handleResize();
   }
 
-  setMesh(values: ProportionValues): void {
-    const next = buildHumanoidGeometry(values);
+  setMesh(values: ProportionValues, pose?: HumanoidPose): void {
+    const next = buildHumanoidGeometry(values, pose);
     const old = this.mesh.geometry;
     this.mesh.geometry = next;
     if (old && old !== next) old.dispose();
+  }
+
+  buildGeometry(values: ProportionValues, pose?: HumanoidPose): THREE.BufferGeometry {
+    return buildHumanoidGeometry(values, pose);
   }
 
   get activeCamera(): THREE.PerspectiveCamera | THREE.OrthographicCamera {

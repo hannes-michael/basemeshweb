@@ -9,6 +9,7 @@ export interface ArmParams {
   lowerArmLen: number;
   elbowR: number;
   wristR: number;
+  rotation: number;
 }
 
 export interface ArmResult {
@@ -40,7 +41,31 @@ export function addArm(parts: THREE.BufferGeometry[], p: ArmParams): ArmResult {
   parts.push(lowerArm);
 
   const wristX = elbowX + p.side * (p.elbowR + p.lowerArmLen + p.wristR * 0.3);
-  return { wristX, wristY: elbowY };
+  const wristY = elbowY;
+
+  if (Math.abs(p.rotation) > 1e-9) {
+    const angle = p.side * p.rotation * Math.PI / 2;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const pivotX = sx;
+    const pivotY = p.shoulderY;
+
+    for (let i = parts.length - 3; i < parts.length; i++) {
+      const g = parts[i];
+      g.translate(-pivotX, -pivotY, 0);
+      g.rotateZ(angle);
+      g.translate(pivotX, pivotY, 0);
+    }
+
+    const dx = wristX - pivotX;
+    const dy = wristY - pivotY;
+    return {
+      wristX: pivotX + dx * cos - dy * sin,
+      wristY: pivotY + dx * sin + dy * cos,
+    };
+  }
+
+  return { wristX, wristY };
 }
 
 function addShoulderJoint(

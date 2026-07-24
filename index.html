@@ -33,6 +33,9 @@
           <button id="export-gltf">Export glTF</button>
           <button id="export-stl">Export STL</button>
           <button id="export-ply">Export PLY</button>
+          <label class="export-pose-opt" title="If checked, export uses the current arm pose; otherwise it forces a T-pose">
+            <input type="checkbox" id="export-keep-pose" /> Keep current pose
+          </label>
         </div>
         <div class="toolbar-group">
           <button id="export-config" title="Export slider values and ranges as JSON">Export Config</button>
@@ -45,6 +48,7 @@
           <div class="stat-row"><span class="stat-label">Height</span><span id="stat-height" class="stat-value">—</span></div>
           <div class="stat-row"><span class="stat-label">Width</span><span id="stat-width" class="stat-value">—</span></div>
         </div>
+        <div id="pose-panel"></div>
         <div id="hud">
           <div class="hud-row">
             <span class="hud-label">Orbit:</span> MMB

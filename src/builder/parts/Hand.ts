@@ -7,6 +7,7 @@ export interface HandParams {
   wristR: number;
   handLen: number;
   side: number;
+  rotation: number;
 }
 
 export function addHand(parts: THREE.BufferGeometry[], p: HandParams): void {
@@ -45,5 +46,16 @@ export function addHand(parts: THREE.BufferGeometry[], p: HandParams): void {
     g.rotateY(handYRot);
     g.translate(p.x, p.y, 0);
     parts.push(g);
+  }
+
+  if (Math.abs(p.rotation) > 1e-9) {
+    const angle = p.side * p.rotation * Math.PI / 2;
+    const start = parts.length - handParts.length;
+    for (let i = start; i < parts.length; i++) {
+      const g = parts[i];
+      g.translate(-p.x, -p.y, 0);
+      g.rotateZ(angle);
+      g.translate(p.x, p.y, 0);
+    }
   }
 }
