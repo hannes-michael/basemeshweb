@@ -70,7 +70,9 @@ export function applyTorsoCrossSection(
   const chestWidth = 0.20;
   const chestBell = Math.exp(-Math.pow((t - chestCenter) / chestWidth, 2));
   const chestPush = chestBell * 0.04 * chestProminence;
-  v.z += chestPush;
+  if (v.z > 0) {
+    v.z += chestPush;
+  }
 
   const spineCenter = 0.78;
   const spineWidth = 0.22;
@@ -78,8 +80,6 @@ export function applyTorsoCrossSection(
   const spineTuck = spineBell * -0.05 * spineCurve;
   if (v.z < 0) {
     v.z += spineTuck;
-  } else {
-    v.z += spineTuck * 0.35;
   }
 
   const lowerBackCenter = 0.18;

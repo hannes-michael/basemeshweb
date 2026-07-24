@@ -13,6 +13,54 @@ export interface HumanoidPose {
   armRotation?: number;
 }
 
+function stretchTorsoWidth(
+  geo: THREE.BufferGeometry,
+  torsoLen: number,
+  pelvisLen: number,
+  tTop: number,
+  widthMul: number,
+): void {
+  const totalLen = torsoLen + pelvisLen;
+  const torsoStart = pelvisLen;
+  const smoothFadeWidth = 0.10 * totalLen;
+  const topY = pelvisLen + torsoLen * tTop;
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const localY = v.y - torsoStart;
+    if (localY <= 0) continue;
+    const fadeStart = Math.max(0, topY - smoothFadeWidth);
+    let mul: number;
+    if (v.y >= topY) {
+      mul = widthMul;
+    } else if (v.y >= fadeStart) {
+      const k = (v.y - fadeStart) / smoothFadeWidth;
+      const s = k * k * (3 - 2 * k);
+      mul = 1 + (widthMul - 1) * s;
+    } else {
+      mul = 1;
+    }
+    if (mul !== 1) v.x *= mul;
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+}
+
+function stretchDomeWidth(geo: THREE.BufferGeometry, widthMul: number): void {
+  if (Math.abs(widthMul - 1) < 1e-4) return;
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    v.x *= widthMul;
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+}
+
 export function buildHumanoidGeometry(v: ProportionValues, pose?: HumanoidPose): THREE.BufferGeometry {
   const g = (key: string, fallback = 1.0): number => (v[key] ?? fallback);
   const armRotation = pose?.armRotation ?? 0;
@@ -50,9 +98,10 @@ export function buildHumanoidGeometry(v: ProportionValues, pose?: HumanoidPose):
   const chinSize = g('chinSize');
   const headCenterY = torsoTopY + neckLen + headRadius * 1.22 * headElong;
 
-  const shoulderX = 0.225 * v.shoulderWidth;
+  const shoulderWidthMul = v.shoulderWidth;
+  const shoulderX = 0.225 * shoulderWidthMul;
   const hipX = 0.105 * v.hipWidth;
-  const torsoTopR = 0.18 * v.chest;
+  const torsoTopR = 0.18 * v.chest * (1 + 0.3 * shoulderWidthMul);
   const torsoBottomR = 0.14 * v.waist;
   const pelvicR = 0.16 * v.hipWidth * g('pelvisSize') * (0.95 + 0.05 * v.waist);
   const chestDepth = g('chestDepth');
@@ -63,6 +112,9 @@ export function buildHumanoidGeometry(v: ProportionValues, pose?: HumanoidPose):
   const chestProminence = g('chestProminence', 1.0);
 
   const parts: THREE.BufferGeometry[] = [];
+
+  const upperShoulderWidthMul = Math.pow(shoulderWidthMul, 2.5);
+  const torsoTopWidthMul = 0.6 + 0.4 * upperShoulderWidthMul;
 
   const torso = buildTorso({
     length: torsoLen,
@@ -77,10 +129,12 @@ export function buildHumanoidGeometry(v: ProportionValues, pose?: HumanoidPose):
     spineCurve,
     chestProminence,
   });
+  stretchTorsoWidth(torso, torsoLen, pelvisHeight, 1.0, torsoTopWidthMul);
   torso.translate(0, torsoBaseY, 0);
   parts.push(torso);
 
   const topCap = buildContouredDome(torsoTopR, torsoTopR * 0.35, 1.0, spineCurve, chestProminence);
+  stretchDomeWidth(topCap, torsoTopWidthMul);
   topCap.translate(0, torsoTopY, 0);
   parts.push(topCap);
 
